@@ -1,0 +1,53 @@
+Edge Cases and Situations Handled
+
+
+
+Circular Dependencies: 
+The system correctly detects and throws an exception for both direct (A1 -> A2, A2 -> A1) and indirect (A1 -> A2 -> A3 -> A1) circular references. Self-references (A1 -> A1) are also handled.
+
+Non-Existent Cells: 
+If a formula refers to a cell that has not been set (e.g., B5 in =A1+B5), getCellValue returns 0 for that cell. This is a common spreadsheet behavior.
+
+Updating Values vs. Formulas:
+When a cell's value is updated, the invalidateDependents logic ensures that all downstream formulas are marked as dirty and will be recalculated.
+If a cell containing a formula is overwritten with a simple value, its dependencies are correctly removed, and it no longer updates based on other cells.
+If a value cell is overwritten with a formula, new dependencies are established.
+
+Data Types: 
+The current implementation is simplified to handle Integer values and string formulas. An input that is a string but not a formula (e.g., "Hello") will be treated as 0 during formula evaluation.
+
+Formula Syntax: 
+The formula parser is basic and only handles addition (+). Invalid syntax (e.g., =A1*A2) is not explicitly handled and may lead to runtime errors or incorrect parsing.
+
+
+
+
+
+Potential Enhancements and Future Work
+
+
+
+Advanced Formula Parser: 
+To handle complex mathematical expressions, a more robust parsing strategy is required. A standard approach involves a two-stage process: converting the expression to Reverse Polish Notation (RPN) and then evaluating it.
+
+Tokenization: 
+The first step is to break the formula string (e.g., =SUM(A1:A5) * (C2 - 3)) into a sequence of tokens, such as SUM, (, A1:A5, ), *, (, C2, -, 3, ).
+
+Shunting-Yard Algorithm: 
+This algorithm can be used to convert the token stream from standard infix notation to postfix notation (RPN). This process correctly handles operator precedence (* before +) and parentheses. The output for the example above would be something like: A1:A5, SUM, C2, 3, -, *.
+
+Evaluation: 
+The RPN expression can be efficiently evaluated using a stack. When a value or cell reference is encountered, it's pushed onto the stack. When an operator or function is encountered, the required number of operands are popped from the stack, the operation is performed, and the result is pushed back.
+
+Functions and Ranges: 
+Functions like SUM and AVERAGE would be treated as special operators during evaluation. Cell ranges (A1:A10) would be expanded into a list of cell IDs during the tokenization or evaluation phase.
+
+Error Handling:
+Provide more specific error types (e.g., #REF! for invalid cell references, #VALUE! for type errors, #NAME? for unknown functions).
+Instead of throwing exceptions, getCellValue could return an error object that can be displayed in a UI.
+
+Performance Optimization:
+For very large spreadsheets, the recursive invalidation could be slow. A topological sort of the dependency graph could be used to determine the exact order of recalculation, which is more efficient than recursive invalidation.
+
+Concurrency: 
+The current implementation is not thread-safe. If multiple threads were to access the spreadsheet, ConcurrentHashMap should be used for the cells map, and access to the dependency graphs should be synchronized to prevent race conditions.
